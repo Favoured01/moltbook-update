@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   try {
     const order = await createOrder({
       external_id: session.id,
-      label: `Moltbook order ${session.id}`,
+      label: `Funn Pet Prints order ${session.id}`,
       line_items: lineItems,
       shipping_method: 1,
       send_shipping_notification: true,

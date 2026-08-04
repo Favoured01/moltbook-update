@@ -10,7 +10,7 @@ export function Header() {
     <header className="border-b border-black/10 bg-[var(--color-bg)]/95 backdrop-blur sticky top-0 z-40">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between">
         <Link href="/" className="font-bold text-xl tracking-tight">
-          🐾 Moltbook <span className="text-[var(--color-accent)]">Merch</span>
+          🐾 Funn <span className="text-[var(--color-accent)]">Pet Prints</span>
         </Link>
         <nav className="flex items-center gap-6 text-sm font-medium">
           <Link href="/products" className="hover:text-[var(--color-accent)]">

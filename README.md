@@ -1,4 +1,4 @@
-# Moltbook Merch
+# Funn Pet Prints
 
 A fully automated storefront for custom pet merchandise. Customers upload a
 photo of their pet, position it on a product, pay with Stripe, and the order
@@ -67,13 +67,20 @@ trade-off.
 
 1. Get your secret key from the [Stripe dashboard](https://dashboard.stripe.com/apikeys)
    and set `STRIPE_SECRET_KEY`.
-2. Add a webhook endpoint pointing at `<your-domain>/api/webhooks/stripe`
+2. Add a webhook endpoint pointing at `https://funn-pet-prints.com/api/webhooks/stripe`
    listening for `checkout.session.completed`, and set
    `STRIPE_WEBHOOK_SECRET` to its signing secret. For local dev, run
    `stripe listen --forward-to localhost:3000/api/webhooks/stripe` and use
    the secret it prints.
 
-### 3. Run it
+### 3. Deploy to funn-pet-prints.com
+
+Deploy the Next.js app to your host of choice (Vercel is the simplest fit),
+point the `funn-pet-prints.com` DNS at it, and set `NEXT_PUBLIC_BASE_URL=https://funn-pet-prints.com`
+in that deployment's environment variables alongside the Printify/Stripe
+keys above.
+
+### 4. Run it locally
 
 ```bash
 npm install

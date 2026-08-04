@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { CartItem } from "./types";
 
-const STORAGE_KEY = "moltbook-cart-v1";
+const STORAGE_KEY = "funn-pet-prints-cart-v1";
 
 interface CartContextValue {
   items: CartItem[];

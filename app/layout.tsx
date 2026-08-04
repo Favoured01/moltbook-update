@@ -5,7 +5,10 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Moltbook Merch — Custom Pet Merchandise",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_BASE_URL ?? "https://funn-pet-prints.com"
+  ),
+  title: "Funn Pet Prints — Custom Pet Merchandise",
   description:
     "Upload a photo of your pet and get it printed on mugs, tees, totes, hoodies and more — automatically produced and shipped by Printify.",
 };
