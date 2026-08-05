@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CAREGIVER
+}
+
+enum ShiftStatus {
+  OPEN
+  ASSIGNED
+  COMPLETED
+  CANCELED
+}
+
+enum TimesheetStatus {
+  ACTIVE
+  SUBMITTED
+  APPROVED
+  PAID
+}
+
+enum PaidStatus {
+  UNPAID
+  PAID
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+
+  auditLogs      AuditLog[]
+  payrollLines   PayrollLine[]
+  payRatesSet    PayRate[]
+  timesheetEdits TimesheetEntry[] @relation("ApprovedBy")
+}
+
+model Facility {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  caregivers CaregiverFacility[]
+  shifts     Shift[]
+}
+
+model Caregiver {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  pinHash   String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  facilities      CaregiverFacility[]
+  payRates        PayRate[]
+  shifts          Shift[]
+  timesheetEntries TimesheetEntry[]
+  payrollLines    PayrollLine[]
+}
+
+model CaregiverFacility {
+  caregiverId String
+  facilityId  String
+  caregiver   Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  facility    Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@id([caregiverId, facilityId])
+}
+
+// Rate history: only one row per caregiver has effectiveTo = null (the current rate)
+model PayRate {
+  id            String    @id @default(cuid())
+  caregiverId   String
+  hourlyRate    Float
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  setById       String?
+  createdAt     DateTime  @default(now())
+
+  caregiver Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  setBy     Admin?    @relation(fields: [setById], references: [id])
+
+  @@index([caregiverId, effectiveFrom])
+}
+
+model Shift {
+  id          String      @id @default(cuid())
+  facilityId  String
+  date        DateTime
+  startTime   DateTime
+  endTime     DateTime
+  notes       String?
+  status      ShiftStatus @default(OPEN)
+  caregiverId String?
+  createdAt   DateTime    @default(now())
+  claimedAt   DateTime?
+  version     Int         @default(0)
+
+  facility  Facility         @relation(fields: [facilityId], references: [id])
+  caregiver Caregiver?       @relation(fields: [caregiverId], references: [id])
+  timesheet TimesheetEntry?
+
+  @@index([facilityId, date])
+  @@index([caregiverId])
+}
+
+model TimesheetEntry {
+  id          String           @id @default(cuid())
+  shiftId     String           @unique
+  caregiverId String
+  clockIn     DateTime?
+  clockOut    DateTime?
+  totalMinutes    Int?
+  roundedMinutes  Int?
+  overtimeDailyFlag  Boolean @default(false)
+  overtimeWeeklyFlag Boolean @default(false)
+  status      TimesheetStatus  @default(ACTIVE)
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  shift      Shift       @relation(fields: [shiftId], references: [id])
+  caregiver  Caregiver   @relation(fields: [caregiverId], references: [id])
+  approvedBy Admin?      @relation("ApprovedBy", fields: [approvedById], references: [id])
+  breaks     MealBreak[]
+  payrollLine PayrollLine?
+
+  @@index([caregiverId, status])
+}
+
+model MealBreak {
+  id                String    @id @default(cuid())
+  timesheetEntryId  String
+  startTime         DateTime
+  endTime           DateTime?
+  autoCapped        Boolean   @default(false)
+
+  timesheetEntry TimesheetEntry @relation(fields: [timesheetEntryId], references: [id], onDelete: Cascade)
+
+  @@index([timesheetEntryId])
+}
+
+model PayPeriod {
+  id        String   @id @default(cuid())
+  label     String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+
+  payrollLines PayrollLine[]
+
+  @@index([startDate, endDate])
+}
+
+model PayrollLine {
+  id              String     @id @default(cuid())
+  payPeriodId     String
+  caregiverId     String
+  timesheetEntryId String?  @unique
+  hours           Float
+  rate            Float
+  amount          Float
+  paidStatus      PaidStatus @default(UNPAID)
+  paidAt          DateTime?
+  markedById      String?
+  createdAt       DateTime   @default(now())
+
+  payPeriod       PayPeriod       @relation(fields: [payPeriodId], references: [id])
+  caregiver       Caregiver       @relation(fields: [caregiverId], references: [id])
+  timesheetEntry  TimesheetEntry? @relation(fields: [timesheetEntryId], references: [id])
+  markedBy        Admin?          @relation(fields: [markedById], references: [id])
+
+  @@index([payPeriodId, caregiverId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  action      String
+  field       String?
+  oldValue    String?
+  newValue    String?
+  reason      String?
+  performedById String?
+  performedAt DateTime @default(now())
+
+  performedBy Admin? @relation(fields: [performedById], references: [id])
+
+  @@index([entityType, entityId])
+}
+
+model Settings {
+  id                     String @id @default("singleton")
+  roundingIncrementMinutes Int  @default(15)
+  mealBreakCapMinutes      Int  @default(30)
+  dailyOTThresholdHours    Float @default(8)
+  weeklyOTThresholdHours   Float @default(40)
+}
