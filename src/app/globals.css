@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --color-brand: #0f766e;
+  --color-brand-dark: #115e59;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+/* Bigger tap targets for low-friction mobile use */
+.tap-target {
+  min-height: 3rem;
+}
